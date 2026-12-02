@@ -75,7 +75,7 @@ def worker(duration_seconds=18000,interval_seconds=300,timeout_seconds=1080,
     last_backup_started=None
     backup_interval=max(300, int(os.getenv("GDRIVE_BACKUP_INTERVAL_SECONDS","300")))
     backup_retry_interval=max(300, int(os.getenv("GDRIVE_BACKUP_RETRY_SECONDS","300")))
-    reconciliation_every=max(0, int(os.getenv("EDUSECURE_RECONCILIATION_EVERY_CYCLES","24")))
+    reconciliation_every=max(1, int(os.getenv("EDUSECURE_RECONCILIATION_EVERY_CYCLES","24")))
     last_backup_rc=None
     backup_timeout=max(60, int(os.getenv("GDRIVE_BACKUP_TIMEOUT_SECONDS","240")))
     summary={"started_at":now_iso(),"planned_minutes":round(duration_seconds/60,2),
@@ -98,7 +98,7 @@ def worker(duration_seconds=18000,interval_seconds=300,timeout_seconds=1080,
             n=summary["checks"]+1
             checked=now_iso()
             print(f"====== EduSecure / Supabase check #{n} at {checked} ======",flush=True)
-            full_reconciliation=(reconciliation_every > 0 and summary["checks"] % reconciliation_every == 0)
+            full_reconciliation=(summary["checks"] % reconciliation_every == 0)
             if full_reconciliation:
                 summary["full_reconciliation_attempts"]+=1
                 summary["last_full_reconciliation_at"]=checked
