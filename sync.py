@@ -3985,6 +3985,22 @@ def real_click_message_v29(
     """
     before_url = driver.current_url
 
+    # Prefer the exact portal detail URL over fragile positional DOM paths.
+    detail_url = message.get("detailUrl", "")
+    if detail_url and "announcement.aspx?id=" in detail_url.lower():
+        try:
+            from urllib.parse import urlsplit
+            if urlsplit(detail_url).netloc == urlsplit(before_url).netloc:
+                driver.get(detail_url)
+                wait_ready(driver)
+                time.sleep(0.55)
+                if driver.current_url.lower() == detail_url.lower():
+                    return True
+                driver.get(before_url)
+                wait_ready(driver)
+        except Exception:
+            return False
+
     click_path_value = message.get("clickPath", "")
 
     target = get_element_from_path_v25(
