@@ -525,6 +525,7 @@ def main() -> int:
             )
 
             if not legacy.real_click_message_v29(driver, message):
+                print(f"ERROR: Could not open message: {message_text[:120]}", flush=True)
                 report["failures"].append(f"Could not open message: {message_text[:120]}")
                 legacy.restore_dashboard_scroll_position(driver, saved_position)
                 continue
