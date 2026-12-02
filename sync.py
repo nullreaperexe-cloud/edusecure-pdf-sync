@@ -3817,8 +3817,8 @@ def find_visible_dashboard_messages_v29(
         const txt = textOf(p);
         const r = p.getBoundingClientRect();
 
-        const hasDate =
-          /\b[A-Z][a-z]{2,8}\s+\d{1,2},\s+\d{4}\b/.test(txt);
+        const dates = txt.match(/\b[A-Z][a-z]{2,8}\s+\d{1,2},\s+\d{4}\b/g) || [];
+        const hasDate = dates.length === 1;
 
         const hasType =
           /School Diary|Circular|Home Work|Class Work|Homework|Announcement|Notice|Message/i.test(txt);
@@ -3831,7 +3831,7 @@ def find_visible_dashboard_messages_v29(
           r.height <= Math.max(700, window.innerHeight * 0.90) &&
           r.bottom > 0 &&
           r.top < window.innerHeight &&
-          (hasDate || hasType || detailUrlFrom(p))
+          hasDate && hasType
         ) {
           best = p;
         }
@@ -3905,12 +3905,13 @@ def find_visible_dashboard_messages_v29(
       const hasType =
         /School Diary|Circular|Home Work|Class Work|Homework|Announcement|Notice|Message/i.test(txt);
 
-      if (!hasDate && !hasType) {
+      if (!hasDate || !hasType) {
         continue;
       }
 
       const card = cardFor(el);
       const cardText = textOf(card);
+      if ((cardText.match(/\b[A-Z][a-z]{2,8}\s+\d{1,2},\s+\d{4}\b/g) || []).length !== 1) continue;
       const url = detailUrlFrom(card);
 
       const fp = fingerprint(cardText, url);
@@ -4055,6 +4056,12 @@ def real_click_message_v29(
                 .pause(0.12) \
                 .click() \
                 .perform()
+        except Exception:
+            pass
+
+    if card:
+        try:
+            driver.execute_script("arguments[0].click();", card)
         except Exception:
             pass
 
