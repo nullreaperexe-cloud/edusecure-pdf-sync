@@ -145,8 +145,9 @@ jobs:
           WORKER_DURATION_MINUTES: "300"
           WORKER_INTERVAL_SECONDS: "300"
           WORKER_CYCLE_TIMEOUT_SECONDS: "1080"
-          # Incremental checks only; Supabase URL/ID dedup is authoritative.
-          EDUSECURE_RECONCILIATION_EVERY_CYCLES: "0"
+          # First check of each worker, then every 24 cycles (about 2h):
+          # re-scan all EduSecure history; Supabase URL/ID dedup is authoritative.
+          EDUSECURE_RECONCILIATION_EVERY_CYCLES: "24"
           GDRIVE_BACKUP_INTERVAL_SECONDS: "300" # verify Drive after each normal 5-minute cycle
           GDRIVE_BACKUP_TIMEOUT_SECONDS: "240"
           GDRIVE_BACKUP_OAUTH_JSON: ${{ secrets.GDRIVE_BACKUP_OAUTH_JSON }}
