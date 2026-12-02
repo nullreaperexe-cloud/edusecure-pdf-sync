@@ -405,8 +405,16 @@ def main() -> int:
     full_history = os.environ.get("EDUSECURE_FULL_RECONCILIATION", "0") == "1"
     safe_cutoff = TODAY - timedelta(days=1)
     recovery_floor = TODAY - timedelta(days=int(os.environ.get("PDF_RECOVERY_DAYS", "21")))
-    cutoff = min(latest_date or safe_cutoff, recovery_floor)
+    cutoff = min(latest_date or safe_cutoff, TODAY)
     announcement_cutoff = TODAY - timedelta(days=int(os.environ.get("ANNOUNCEMENT_RECOVERY_DAYS", "7")))
+    try:
+        published = supabase_gateway.call("listAnnouncements").get("records", [])
+        dates = [parse_date_text(str(item.get("source_date") or "")) for item in published if item.get("published") is True]
+        dates = [d for d in dates if d and d <= TODAY]
+        if dates:
+            announcement_cutoff = max(dates)
+    except Exception:
+        print("Announcement date unavailable; retaining safe recovery window.")
     if latest_date:
         print(f"Latest existing PDF source date: {latest_date.isoformat()}")
     else:
