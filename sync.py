@@ -3817,8 +3817,8 @@ def find_visible_dashboard_messages_v29(
         const txt = textOf(p);
         const r = p.getBoundingClientRect();
 
-        const dates = txt.match(/\b[A-Z][a-z]{2,8}\s+\d{1,2},\s+\d{4}\b/g) || [];
-        const hasDate = dates.length === 1;
+        const hasDate =
+          /\b[A-Z][a-z]{2,8}\s+\d{1,2},\s+\d{4}\b/.test(txt);
 
         const hasType =
           /School Diary|Circular|Home Work|Class Work|Homework|Announcement|Notice|Message/i.test(txt);
@@ -3831,7 +3831,7 @@ def find_visible_dashboard_messages_v29(
           r.height <= Math.max(700, window.innerHeight * 0.90) &&
           r.bottom > 0 &&
           r.top < window.innerHeight &&
-          hasDate && hasType
+          (hasDate || hasType || detailUrlFrom(p))
         ) {
           best = p;
         }
@@ -3905,13 +3905,12 @@ def find_visible_dashboard_messages_v29(
       const hasType =
         /School Diary|Circular|Home Work|Class Work|Homework|Announcement|Notice|Message/i.test(txt);
 
-      if (!hasDate || !hasType) {
+      if (!hasDate && !hasType) {
         continue;
       }
 
       const card = cardFor(el);
       const cardText = textOf(card);
-      if ((cardText.match(/\b[A-Z][a-z]{2,8}\s+\d{1,2},\s+\d{4}\b/g) || []).length !== 1) continue;
       const url = detailUrlFrom(card);
 
       const fp = fingerprint(cardText, url);
@@ -3986,22 +3985,6 @@ def real_click_message_v29(
     """
     before_url = driver.current_url
 
-    # Prefer the exact portal detail URL over fragile positional DOM paths.
-    detail_url = message.get("detailUrl", "")
-    if detail_url and "announcement.aspx?id=" in detail_url.lower():
-        try:
-            from urllib.parse import urlsplit
-            if urlsplit(detail_url).netloc == urlsplit(before_url).netloc:
-                driver.get(detail_url)
-                wait_ready(driver)
-                time.sleep(0.55)
-                if driver.current_url.lower() == detail_url.lower():
-                    return True
-                driver.get(before_url)
-                wait_ready(driver)
-        except Exception:
-            return False
-
     click_path_value = message.get("clickPath", "")
 
     target = get_element_from_path_v25(
@@ -4056,12 +4039,6 @@ def real_click_message_v29(
                 .pause(0.12) \
                 .click() \
                 .perform()
-        except Exception:
-            pass
-
-    if card:
-        try:
-            driver.execute_script("arguments[0].click();", card)
         except Exception:
             pass
 
