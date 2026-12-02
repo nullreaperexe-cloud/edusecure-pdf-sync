@@ -405,16 +405,8 @@ def main() -> int:
     full_history = os.environ.get("EDUSECURE_FULL_RECONCILIATION", "0") == "1"
     safe_cutoff = TODAY - timedelta(days=1)
     recovery_floor = TODAY - timedelta(days=int(os.environ.get("PDF_RECOVERY_DAYS", "21")))
-    cutoff = min(latest_date or safe_cutoff, TODAY)
+    cutoff = min(latest_date or safe_cutoff, recovery_floor)
     announcement_cutoff = TODAY - timedelta(days=int(os.environ.get("ANNOUNCEMENT_RECOVERY_DAYS", "7")))
-    try:
-        published = supabase_gateway.call("listAnnouncements").get("records", [])
-        dates = [parse_date_text(str(item.get("source_date") or "")) for item in published if item.get("published") is True]
-        dates = [d for d in dates if d and d <= TODAY]
-        if dates:
-            announcement_cutoff = max(dates)
-    except Exception:
-        print("Announcement date unavailable; retaining safe recovery window.")
     if latest_date:
         print(f"Latest existing PDF source date: {latest_date.isoformat()}")
     else:
@@ -451,7 +443,6 @@ def main() -> int:
     processed: Set[str] = set()
     old_confirmations = 0
     bottom_confirmations = 0
-    open_attempts = {}
 
     try:
         driver = legacy.make_driver()
@@ -521,7 +512,7 @@ def main() -> int:
                     f"Reached message older than both cutoffs: {msg_date.isoformat()} "
                     f"(PDF cutoff {cutoff.isoformat()}, announcement cutoff {announcement_cutoff.isoformat()})"
                 )
-                if old_confirmations >= 8:
+                if old_confirmations >= 4:
                     break
                 continue
 
@@ -534,13 +525,8 @@ def main() -> int:
             )
 
             if not legacy.real_click_message_v29(driver, message):
-                open_attempts[fp] = open_attempts.get(fp, 0) + 1
-                legacy.return_dashboard_and_restore_v25(driver, app_handle, saved_position)
-                if open_attempts[fp] < 3:
-                    processed.discard(fp)
-                    print("Retrying failed message with fresh dashboard elements.")
-                else:
-                    report["failures"].append(f"Could not open message after 3 attempts: {message_text[:120]}")
+                report["failures"].append(f"Could not open message: {message_text[:120]}")
+                legacy.restore_dashboard_scroll_position(driver, saved_position)
                 continue
 
             report["messages_opened"] += 1
