@@ -451,6 +451,7 @@ def main() -> int:
     processed: Set[str] = set()
     old_confirmations = 0
     bottom_confirmations = 0
+    open_attempts = {}
 
     try:
         driver = legacy.make_driver()
@@ -520,7 +521,7 @@ def main() -> int:
                     f"Reached message older than both cutoffs: {msg_date.isoformat()} "
                     f"(PDF cutoff {cutoff.isoformat()}, announcement cutoff {announcement_cutoff.isoformat()})"
                 )
-                if old_confirmations >= 4:
+                if old_confirmations >= 8:
                     break
                 continue
 
@@ -533,8 +534,13 @@ def main() -> int:
             )
 
             if not legacy.real_click_message_v29(driver, message):
-                report["failures"].append(f"Could not open message: {message_text[:120]}")
-                legacy.restore_dashboard_scroll_position(driver, saved_position)
+                open_attempts[fp] = open_attempts.get(fp, 0) + 1
+                legacy.return_dashboard_and_restore_v25(driver, app_handle, saved_position)
+                if open_attempts[fp] < 3:
+                    processed.discard(fp)
+                    print("Retrying failed message with fresh dashboard elements.")
+                else:
+                    report["failures"].append(f"Could not open message after 3 attempts: {message_text[:120]}")
                 continue
 
             report["messages_opened"] += 1
